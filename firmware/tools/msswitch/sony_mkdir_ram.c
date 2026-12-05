@@ -136,7 +136,7 @@ int sony_fat_stock_state(uint32_t *state, uint32_t *mounts)
 
 #ifndef MSWRITE_PATH_TRIAL
 enum {
-    FAT_MEDIA_OPEN = 0x02, FAT_MEDIA_INSERTED = 0x01,
+    FAT_MEDIA_OPEN = 0x02, FAT_MEDIA_INSERTED = 0x01, FAT_MEDIA_RECOGNIZED = 0x04,
     FAT_EVENT_INSERT = 1, FAT_EVENT_REMOVE = 2,
     FAT_REPROBE_TIMEOUT_US = 5000000, FAT_REPROBE_POLL_US = 10000,
 };
@@ -206,22 +206,55 @@ static int fat_wait_for_detection(SceUID event, const volatile uint32_t *stock, 
     return 0;
 }
 
-enum SonyFatReprobe sony_fat_stock_reprobe(void)
+enum SonyFatReprobe sony_fat_stock_reprobe(int (*prepare_mount)(void))
 {
     const volatile uint32_t *stock = sony_fat_context();
-    if (!stock || !fat_card_present())
+    if (!stock) {
+        return SONY_FAT_REPROBE_BUSY;
+    }
+    int present = fat_card_present();
+    if (!present)
         return SONY_FAT_REPROBE_BUSY;
     SceUID event = (SceUID)stock[MEDIA_EVENT / 4];
-    if (!fat_detection_idle(event, stock) || stock[MOUNT_COUNT / 4] || !stock[BLOCK_FD / 4] ||
-        stock[MEDIA_STATE / 4] != (FAT_MEDIA_INSERTED | FAT_MEDIA_OPEN | SONY_FAT_WHOLE_DEVICE))
+    int idle = fat_detection_idle(event, stock);
+    if (!idle || stock[MOUNT_COUNT / 4] || !stock[BLOCK_FD / 4])
         return SONY_FAT_REPROBE_BUSY;
+    uint32_t state = stock[MEDIA_STATE / 4];
+    uint32_t opened = FAT_MEDIA_INSERTED | FAT_MEDIA_OPEN;
+    if (prepare_mount) {
+        if (state != (opened | FAT_MEDIA_RECOGNIZED))
+            return SONY_FAT_REPROBE_BUSY;
+        int prepared = prepare_mount();
+        if (prepared < 0)
+            return SONY_FAT_REPROBE_PREPARE_FAILED;
+        /* Manual unassign clears the FAT mount count. Sony's detector also
+           clears its own recognized flag, but only when it detaches an alias. */
+        if (!fat_detection_idle(event, stock) || stock[MOUNT_COUNT / 4] != 1 ||
+            stock[MEDIA_STATE / 4] != (opened | FAT_MEDIA_RECOGNIZED | SONY_FAT_MOUNTED))
+            return SONY_FAT_REPROBE_BUSY;
+    } else if (state != (opened | SONY_FAT_WHOLE_DEVICE)) {
+        return SONY_FAT_REPROBE_BUSY;
+    }
 
-    /* Sony's media refresh signals these same two events. Wait for its FAT
+    /* Sony's post-format path signals these same two events. Wait for its FAT
        worker to finish closing the old handle before asking it to reopen. */
-    if (sceKernelSetEventFlag(event, FAT_EVENT_REMOVE) || !fat_wait_for_detection(event, stock, 0))
+    int signaled = sceKernelSetEventFlag(event, FAT_EVENT_REMOVE);
+    if (signaled)
         return SONY_FAT_REPROBE_REMOVAL;
-    if (!fat_card_present() || !fat_detection_idle(event, stock) ||
-        sceKernelSetEventFlag(event, FAT_EVENT_INSERT) || !fat_wait_for_detection(event, stock, 1))
+    int removed = fat_wait_for_detection(event, stock, 0);
+    if (!removed)
+        return SONY_FAT_REPROBE_REMOVAL;
+    present = fat_card_present();
+    if (!present)
+        return SONY_FAT_REPROBE_INSERTION;
+    idle = fat_detection_idle(event, stock);
+    if (!idle)
+        return SONY_FAT_REPROBE_INSERTION;
+    signaled = sceKernelSetEventFlag(event, FAT_EVENT_INSERT);
+    if (signaled)
+        return SONY_FAT_REPROBE_INSERTION;
+    int inserted = fat_wait_for_detection(event, stock, 1);
+    if (!inserted)
         return SONY_FAT_REPROBE_INSERTION;
     return SONY_FAT_REPROBED;
 }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.6.3 — Extended Memory Stick formatting
+
+- Warn before formatting that the system will restart. The final Yes/No warning shows only the Accept guide.
+- After a successful extended format, wait for Accept before restarting into PRO-X. The restart notice shows only the Accept guide.
+- Retain the v0.6.2 installer cleanup. The owner confirmed that v0.6.3 waited for Accept, restarted, loaded partition 1 and opened Network Settings on PSP.
+
 ### v0.6.2 — Manual installer
 
 - PROUPDATE reclaims space from verified obsolete updater modules before firmware writes and rechecks available flash0 space before installing. It preserves the worker used by the installed firmware, the incoming worker and pending recovery data.

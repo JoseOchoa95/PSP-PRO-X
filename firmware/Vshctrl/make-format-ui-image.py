@@ -15,7 +15,8 @@ subprocess.run(['psp-objcopy', '-O', 'binary', '-j', '.text', object_file, binar
 symbols = subprocess.check_output(['psp-nm', '-n', object_file], text=True)
 addresses = dict((name, int(address, 16)) for address, name in re.findall(
     r'^([\da-f]+) T prox_format_ui_(\w+)$', symbols, flags=re.MULTILINE))
-entries = ('open', 'warning', 'preview_result', 'warning_result', 'run', 'scan', 'scanned')
+entries = ('open', 'warning', 'preview_result', 'warning_result', 'run', 'scan', 'scanned',
+           'complete', 'restart_result', 'show_guide')
 data = binary.read_bytes()
 if (not data or len(data) % 4 or len(data) > 4096 or set(addresses) != set(entries) or
         any(address % 4 or address >= len(data) for address in addresses.values())):
