@@ -15,6 +15,7 @@
 #include "prox_resident_image.h"
 #include "flash_capacity_result.h"
 #include "flash_capacity_prx.h"
+#include "resident_preinstall.h"
 
 static int capacity_error(const char *operation, int error)
 {
@@ -399,8 +400,8 @@ static int measure_flash(const char *installer_path, uint32_t *cluster_bytes, ui
     return 0;
 }
 
-int prox_resident_capacity_ready(const char *installer_path, const uint32_t *module_sizes,
-                                 unsigned int module_count)
+static int check_resident_capacity(const char *installer_path, const uint32_t *module_sizes,
+                                   unsigned int module_count, int before_cleanup)
 {
     uint32_t cluster_bytes, free_bytes;
     int result = measure_flash(installer_path, &cluster_bytes, &free_bytes);
@@ -423,8 +424,24 @@ int prox_resident_capacity_ready(const char *installer_path, const uint32_t *mod
     pspDebugScreenPrintf("flash0 free: %u bytes, required: %u (cluster: %u).\n",
                          (unsigned int)free_bytes, (unsigned int)required, (unsigned int)cluster_bytes);
     if (free_bytes < required) {
+        if (before_cleanup) {
+            pspDebugScreenPrintf("Checking whether older updater slots can reclaim the shortfall.\n");
+            return 1;
+        }
         pspDebugScreenPrintf("Not enough flash0 space. No firmware write started.\n");
         return -1;
     }
     return 0;
+}
+
+int prox_resident_capacity_ready(const char *installer_path, const uint32_t *module_sizes,
+                                 unsigned int module_count)
+{
+    return check_resident_capacity(installer_path, module_sizes, module_count, 0);
+}
+
+int prox_resident_capacity_for_cleanup(const char *installer_path, const uint32_t *module_sizes,
+                                       unsigned int module_count)
+{
+    return check_resident_capacity(installer_path, module_sizes, module_count, 1);
 }

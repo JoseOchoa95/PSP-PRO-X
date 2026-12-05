@@ -56,12 +56,12 @@
 #ifdef PROX_NATIVE_RESIDENT_QUERY
 #include <stdint.h>
 #include "prox_resident_image.h"
+#include "prox_resident_retirement.h"
+#include "resident_preinstall.h"
 #ifndef PROX_RESIDENT_BUILTIN_COMPLETION
 #include "resident_completion.h"
 #endif
 int prox_provision_resident_image(void);
-int prox_resident_capacity_ready(const char *installer_path, const uint32_t *module_sizes,
-				 unsigned int module_count);
 #endif
 
 #include "../Permanent/ppatch_config.h"
@@ -96,6 +96,7 @@ int compare_file_buffer(const char *path, void *file_buf, int size)
 	SceUID fd = -1;
 	int ret;
 	SceIoStat srcstat;
+	const unsigned char *expected = file_buf;
 
 	ret = sceIoGetstat(path, &srcstat);
 	
@@ -103,7 +104,7 @@ int compare_file_buffer(const char *path, void *file_buf, int size)
 		goto not_equal;
 	}
 
-	if (srcstat.st_size != size) {
+	if (!FIO_S_ISREG(srcstat.st_mode) || srcstat.st_size != size) {
 		goto not_equal;
 	}
 
@@ -115,25 +116,20 @@ int compare_file_buffer(const char *path, void *file_buf, int size)
 
 	fd = ret;
 
-	ret = sizeof(g_buf);
-	ret = sceIoRead(fd, g_buf, ret);
-
-	while (ret > 0) {
-		if (memcmp(g_buf, file_buf, ret)) {
+	while (size > 0) {
+		unsigned int count = (unsigned int)size;
+		if (count > sizeof(g_buf))
+			count = sizeof(g_buf);
+		ret = sceIoRead(fd, g_buf, count);
+		if (ret != (int)count || memcmp(g_buf, expected, count)) {
 			goto not_equal;
 		}
-
-		file_buf += ret;
-		ret = sceIoRead(fd, g_buf, ret);
+		expected += count;
+		size -= ret;
 	}
 
-	if (ret < 0) {
-		goto not_equal;
-	}
-
-	sceIoClose(fd);
-
-	return 0;
+	ret = sceIoRead(fd, g_buf, 1);
+	return sceIoClose(fd) < 0 || ret != 0;
 
 not_equal:
 	if (fd >= 0)
@@ -242,6 +238,38 @@ static const char *g_old_cfw_files[] = {
 	"flash0:/vsh/module/satelite.prx",
 };
 
+#ifdef PROX_NATIVE_RESIDENT_QUERY
+static int finalize_resident_install(void)
+{
+	int result = -1;
+	if (sceIoSync("flash0:", 0) < 0)
+		goto restore_flash;
+	for (unsigned int i=0; i<NELEMS(g_file_lists); ++i) {
+		const struct InstallList *part = &g_file_lists[i];
+		if (compare_file_buffer(part->dst, part->buf, *part->size)) {
+			printf("Installed module verification failed: %s\n", part->dst);
+			goto restore_flash;
+		}
+	}
+	printf("Cleaning old PRO-X updater modules...\n");
+	int retired = prox_resident_retire(PROX_RESIDENT_BUILD_ID, PROX_RESIDENT_IMAGE_SIZE,
+	                                   PROX_RESIDENT_IMAGE_DIGEST);
+	if (retired < 0) {
+		printf("Flash cleanup incomplete. The installed files were retained.\n");
+	} else {
+		printf("Removed %d old updater module(s).\n", retired);
+		result = 0;
+	}
+
+restore_flash:
+	if (prox_resident_restore_flash0() < 0) {
+		printf("Could not sync and restore flash0 read-only access.\n");
+		return -1;
+	}
+	return result;
+}
+#endif
+
 int install_cfw(const char *installer_path)
 {
 	int ret, i;
@@ -289,6 +317,18 @@ int install_cfw(const char *installer_path)
 	if (provision_completion)
 		module_sizes[module_count++] = PROX_COMPLETION_STORE_BYTES;
 #endif
+	if (prox_resident_capacity_for_cleanup(installer_path, module_sizes, module_count) < 0)
+		return -1;
+	printf("Checking for obsolete PRO-X updater modules before installing...\n");
+	int cleaned = prox_resident_cleanup_before_install(PROX_RESIDENT_BUILD_ID);
+	if (cleaned == -2) {
+		printf("Pre-install cleanup skipped: installed worker could not be identified.\n");
+	} else if (cleaned < 0) {
+		printf("Pre-install cleanup could not finish safely. CFW modules were not written.\n");
+		return -1;
+	} else {
+		printf("Removed %d old updater module(s) before installing.\n", cleaned);
+	}
 	if (prox_resident_capacity_ready(installer_path, module_sizes, module_count) < 0)
 		return -1;
 	init_flash();
@@ -337,7 +377,11 @@ int install_cfw(const char *installer_path)
 			break;
 	}
 
+#ifdef PROX_NATIVE_RESIDENT_QUERY
+	return finalize_resident_install();
+#else
 	return 0;
+#endif
 
 exit:
 	printf("\nWrite file error (0x%08x)! Install aborted.\n", ret);
@@ -739,7 +783,16 @@ version_OK:
 		if (ota_mode && prox_ota_before_write() < 0) {
 			printf("OTA preflight failed. No firmware write started.\n"); goto exit;
 		}
+#ifdef PROX_NATIVE_RESIDENT_QUERY
+		if (scePowerLock(0) < 0) {
+			printf("Could not lock power. No firmware write started.\n");
+			goto exit;
+		}
+#endif
 		ret = install_cfw(argc > 0 ? argv[0] : NULL);
+#ifdef PROX_NATIVE_RESIDENT_QUERY
+		scePowerUnlock(0);
+#endif
 		if (ota_mode) prox_ota_result(ret);
 
 		if (ret == 0) {
