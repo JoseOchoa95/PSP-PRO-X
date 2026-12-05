@@ -22,6 +22,21 @@ static const struct FormatLanguage languages[] = {
     {u"正在检查 Memory Stick", u"所有数据都将被删除。", u"容量", u"分区", u"分区", u"上限", '.'},
 };
 
+static const uint16_t *const restart_messages[][3] = {
+    {u"フォーマット後に再起動します。", u"続行するには本体を再起動します。", u"再起動できませんでした。本体を再起動してください。"},
+    {u"The system will restart after formatting.", u"The system must restart to continue.", u"Automatic restart failed. Restart the system to continue."},
+    {u"Le système redémarrera après le formatage.", u"Le système doit redémarrer pour continuer.", u"Redémarrage impossible. Redémarrez le système pour continuer."},
+    {u"El sistema se reiniciará después del formato.", u"El sistema debe reiniciarse para continuar.", u"No se pudo reiniciar automáticamente. Reinicia el sistema para continuar."},
+    {u"Das System wird nach dem Formatieren neu gestartet.", u"Zum Fortfahren muss das System neu gestartet werden.", u"Automatischer Neustart fehlgeschlagen. Starten Sie das System neu."},
+    {u"Il sistema si riavvierà dopo la formattazione.", u"Riavviare il sistema per continuare.", u"Riavvio automatico non riuscito. Riavviare il sistema."},
+    {u"Het systeem start opnieuw op na het formatteren.", u"Het systeem moet opnieuw opstarten om door te gaan.", u"Automatisch opnieuw opstarten is mislukt. Start het systeem opnieuw op."},
+    {u"O sistema será reiniciado após a formatação.", u"O sistema tem de ser reiniciado para continuar.", u"Não foi possível reiniciar automaticamente. Reinicie o sistema."},
+    {u"После форматирования система перезапустится.", u"Для продолжения требуется перезапуск системы.", u"Автоперезапуск не удался. Перезапустите систему."},
+    {u"포맷 후 시스템이 다시 시작됩니다.", u"계속하려면 시스템을 다시 시작해야 합니다.", u"자동 재시작에 실패했습니다. 시스템을 다시 시작하십시오."},
+    {u"格式化後系統將重新啟動。", u"必須重新啟動系統才能繼續。", u"無法自動重新啟動。請重新啟動系統。"},
+    {u"格式化后系统将重新启动。", u"必须重新启动系统才能继续。", u"无法自动重新启动。请重新启动系统。"},
+};
+
 struct TextWriter {
     uint16_t *text;
     unsigned used, capacity;
@@ -57,6 +72,17 @@ static void gib(struct TextWriter *writer, uint64_t sectors, uint16_t separator)
 static const struct FormatLanguage *format_language(unsigned language)
 {
     return &languages[language < sizeof(languages) / sizeof(languages[0]) ? language : 1];
+}
+
+unsigned prox_format_restart_text(unsigned language, enum ProxFormatRestartMessage message,
+                                  uint16_t text[PROX_FORMAT_RESTART_UNITS])
+{
+    if (language >= sizeof(restart_messages) / sizeof(restart_messages[0]))
+        language = 1;
+    struct TextWriter writer = {text, 0, PROX_FORMAT_RESTART_UNITS - 1};
+    append(&writer, restart_messages[language][message]);
+    text[writer.used] = 0;
+    return writer.used;
 }
 
 unsigned prox_format_checking_text(unsigned language, uint16_t text[PROX_FORMAT_CHECKING_UNITS])

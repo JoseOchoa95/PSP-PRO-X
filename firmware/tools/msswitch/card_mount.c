@@ -47,6 +47,13 @@ static int verify_first_boot(const struct MsFormatVolume *first, uint32_t volume
     return 1;
 }
 
+static int assign_first_partition(void)
+{
+    int assigned = sceIoAssign("ms0:", backing, "fatms0:", IOASSIGN_RDWR, NULL, 0);
+    format_trace("ms0 assign: 0x%08x\n", (unsigned)assigned);
+    return assigned;
+}
+
 int ms_mount_first(const struct StockReader *reader, const struct MsFormatVolume *first, uint32_t volume_id)
 {
     int refresh = stock_format_refresh_media(reader);
@@ -62,8 +69,13 @@ int ms_mount_first(const struct StockReader *reader, const struct MsFormatVolume
     uint32_t state, mounts;
     if (!sony_fat_stock_state(&state, &mounts))
         return 0;
-    if (state & SONY_FAT_WHOLE_DEVICE) {
-        enum SonyFatReprobe result = sony_fat_stock_reprobe();
+    int (*prepare_mount)(void) = NULL;
+#ifdef PROX_FORMAT_RESIDENT
+    if (!(state & SONY_FAT_WHOLE_DEVICE))
+        prepare_mount = assign_first_partition;
+#endif
+    if (prepare_mount || (state & SONY_FAT_WHOLE_DEVICE)) {
+        enum SonyFatReprobe result = sony_fat_stock_reprobe(prepare_mount);
         format_trace("Sony FAT reopen: %u\n", (unsigned)result);
         if (result != SONY_FAT_REPROBED) {
             ms_mount_report();
@@ -72,13 +84,13 @@ int ms_mount_first(const struct StockReader *reader, const struct MsFormatVolume
         if (!verify_first_boot(first, volume_id) ||
             !sony_fat_stock_state(&state, &mounts) || (state & SONY_FAT_WHOLE_DEVICE))
             return 0;
+        if (prepare_mount) {
+            if (!(state & SONY_FAT_MOUNTED) || mounts != 1)
+                return 0;
+        }
     }
-    if (!(state & SONY_FAT_MOUNTED) && !mounts) {
-        int assigned = sceIoAssign("ms0:", backing, "fatms0:", IOASSIGN_RDWR, NULL, 0);
-        format_trace("ms0 assign: 0x%08x\n", (unsigned)assigned);
-        if (assigned < 0)
-            return 0;
-    }
+    if (!(state & SONY_FAT_MOUNTED) && !mounts && assign_first_partition() < 0)
+        return 0;
     SceIoStat game, marker;
     int dir_result = sceIoGetstat("ms0:/PSP/GAME", &game);
     int file_result = sceIoGetstat("ms0:/MEMSTICK.IND", &marker);

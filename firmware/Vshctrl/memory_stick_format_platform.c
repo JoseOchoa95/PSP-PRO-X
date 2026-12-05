@@ -19,7 +19,11 @@ enum {
     FORMAT_WORKER = 0x1a004, OPEN_WARNING = 0x1a38c, FINISH_WARNING = 0x1a25c,
     FORMAT_ERROR = 0x23db8, EXIT_ERROR = 0x19adc,
     SCHEDULE_TASK = 0x29ac8, CLOSE_DIALOG = 0x2a150,
+    SET_CONFIRM_GUIDE = 0x2a128, SET_BACK_GUIDE = 0x2a158, SHOW_GUIDE = 0x2a0b0,
+    MEDIA_INTERFACE = 0x6c, STOCK_DELAY = 0x297f0,
     STOCK_SCHEDULE_CALL = 0x1e3f0, STOCK_CLOSE_CALL = 0x1a24c,
+    STOCK_CONFIRM_GUIDE_CALL = 0x1a1d8, SUCCESS_BRANCH = 0x1a164, SUCCESS_DIALOG = 0x1a234,
+    SHOW_RESULT_GUIDE_CALL = 0x1a188,
     VSH_USER_LEVEL = 4,
 };
 
@@ -28,14 +32,16 @@ enum SessionStage { IDLE, QUEUED, ORDINARY, EXTENDED, WARNING, APPROVED_ORDINARY
 struct UserFormat {
     struct ProxFormatUi ui;
     uint32_t open_thunk[4], warning_thunk[4], preview_result_thunk[4], warning_result_thunk[4];
-    uint32_t run_thunk[4], stock_worker[4], request[2];
+    uint32_t run_thunk[4], complete_thunk[4], restart_thunk[4], show_guide_thunk[4];
+    uint32_t stock_worker[4], request[2];
     uint32_t image[(sizeof(format_ui_code) + 3) / 4];
     uint16_t checking[PROX_FORMAT_CHECKING_UNITS];
+    uint16_t restart_text[3][PROX_FORMAT_RESTART_UNITS];
     uint16_t text[PROX_FORMAT_TEXT_UNITS];
 };
 
 static struct UserFormat *user;
-static unsigned cookie, generation;
+static unsigned cookie, generation, restart_token;
 static SceUID settings_id = -1;
 static uintptr_t settings_text;
 static SceUID request_sema = -1, response_sema = -1;
@@ -69,6 +75,7 @@ static unsigned system_language(void)
 
 static int queue_scan(void)
 {
+    restart_token = 0;
     discard();
     unsigned length = prox_format_checking_text(system_language(), user->checking);
     user->ui.checking = (struct ProxPafWide){user->checking, length};
@@ -95,9 +102,16 @@ static int scan(void)
         return (int)(generation << 1);
     }
     if (prox_format_review_open(&session.review, generation, &preview)) {
-        unsigned chars = prox_format_text(&session.review, system_language(), user->text, PROX_FORMAT_TEXT_UNITS);
+        unsigned language = system_language();
+        unsigned chars = prox_format_text(&session.review, language, user->text, PROX_FORMAT_TEXT_UNITS);
         if (chars) {
             user->ui.body.length = chars;
+            user->ui.restart_warning = (struct ProxPafWide){user->restart_text[PROX_RESTART_WARNING],
+                prox_format_restart_text(language, PROX_RESTART_WARNING, user->restart_text[PROX_RESTART_WARNING])};
+            user->ui.restart_notice = (struct ProxPafWide){user->restart_text[PROX_RESTART_NOTICE],
+                prox_format_restart_text(language, PROX_RESTART_NOTICE, user->restart_text[PROX_RESTART_NOTICE])};
+            user->ui.restart_error = (struct ProxPafWide){user->restart_text[PROX_RESTART_ERROR],
+                prox_format_restart_text(language, PROX_RESTART_ERROR, user->restart_text[PROX_RESTART_ERROR])};
             session.stage = EXTENDED;
             return (int)((generation << 1) | 1);
         }
@@ -123,6 +137,15 @@ static int dispatch(unsigned action, unsigned token)
 {
     if (action == PROX_FORMAT_QUEUE)
         return queue_scan();
+    if (action == PROX_FORMAT_RESTART) {
+        if (session.stage != IDLE || !token || token != restart_token)
+            return PROX_FORMAT_NO_ACCESS;
+        restart_token = 0;
+        /* Resolve sctrlKernelExitVSH when needed so VshCtrl can start without this import. */
+        typedef int (*RestartVsh)(struct SceKernelLoadExecVSHParam *);
+        RestartVsh restart = (void *)sctrlHENFindFunction("SystemControl", "SystemCtrlForKernel", 0x2794ccf4);
+        return restart ? restart(NULL) : PROX_FORMAT_NO_ACCESS;
+    }
     if (session.stage == IDLE || token != generation)
         return PROX_FORMAT_NO_ACCESS;
     if (action == PROX_FORMAT_DISCARD) {
@@ -161,6 +184,8 @@ static int dispatch(unsigned action, unsigned token)
             session.stage = IDLE;
             int result = format_extended(&confirmed);
             discard();
+            if (!result)
+                restart_token = token;
             return result;
         }
     }
@@ -204,7 +229,7 @@ static int prepare_worker(void)
 
 int proxNativeFormatRequest(unsigned action, unsigned key, unsigned token)
 {
-    if (action > PROX_FORMAT_RUN || sceKernelGetUserLevel() != VSH_USER_LEVEL)
+    if (action > PROX_FORMAT_RESTART || sceKernelGetUserLevel() != VSH_USER_LEVEL)
         return PROX_FORMAT_NO_ACCESS;
     int k1 = pspSdkSetK1(0);
     int result = PROX_FORMAT_NO_ACCESS;
@@ -214,7 +239,8 @@ int proxNativeFormatRequest(unsigned action, unsigned key, unsigned token)
     int admitted = !busy && !worker_fault && user && key == cookie && mod && mod->modid == settings_id &&
                    mod->text_addr == settings_text &&
                    (action == PROX_FORMAT_QUEUE || action == PROX_FORMAT_SCAN || action == PROX_FORMAT_RUN ||
-                    action == PROX_FORMAT_DISCARD || thread == session.interface_thread);
+                    action == PROX_FORMAT_DISCARD || action == PROX_FORMAT_RESTART ||
+                    thread == session.interface_thread);
     if (admitted)
         busy = 1;
     pspSdkEnableInterrupts(irq);
@@ -280,18 +306,41 @@ static void thunk(uint32_t *out, unsigned argument, uintptr_t target)
 void prox_patch_native_format(SceModule2 *mod)
 {
     uintptr_t base = mod->text_addr;
+    uintptr_t media_interface = mod->segmentaddr[1] + MEDIA_INTERFACE;
     uint32_t *text = (void *)base;
     if (busy || (settings_id == mod->modid && settings_text == base) ||
         base < 0x08800000u || base > 0x0c000000u - CLOSE_DIALOG - 8 ||
         mod->text_size < FORMAT_ERROR + 8 || !contains(mod, base + NATIVE_DIALOG, 8) ||
-        !contains(mod, base + SCHEDULE_TASK, 8) || !contains(mod, base + CLOSE_DIALOG, 8))
+        !contains(mod, base + SCHEDULE_TASK, 8) || !contains(mod, base + CLOSE_DIALOG, 8) ||
+        !contains(mod, base + SET_CONFIRM_GUIDE, 8) || !contains(mod, base + SET_BACK_GUIDE, 8) ||
+        !contains(mod, base + SHOW_GUIDE, 8) || mod->nsegment != 2 ||
+        mod->segmentsize[1] < MEDIA_INTERFACE + sizeof(uintptr_t) ||
+        !contains(mod, base + STOCK_DELAY, 8))
         return;
     if (text[OPEN_DIALOG / 4] != MAKE_CALL(base + NATIVE_DIALOG) || text[OPEN_DIALOG / 4 + 1] ||
         text[FINAL_DIALOG / 4] != MAKE_CALL(base + NATIVE_DIALOG) || text[FINAL_DIALOG / 4 + 1] != 0x24090001 ||
         text[FORMAT_WORKER / 4] != 0x27bdffd0 || text[FORMAT_WORKER / 4 + 1] != 0xafbf0024 ||
         text[OPEN_WARNING / 4] != 0x27bdffc0 || text[FINISH_WARNING / 4] != 0x27bdffe0 ||
         text[STOCK_SCHEDULE_CALL / 4] != MAKE_CALL(base + SCHEDULE_TASK) ||
-        text[STOCK_CLOSE_CALL / 4] != MAKE_CALL(base + CLOSE_DIALOG))
+        text[STOCK_CLOSE_CALL / 4] != MAKE_CALL(base + CLOSE_DIALOG) ||
+        text[STOCK_CONFIRM_GUIDE_CALL / 4] != MAKE_CALL(base + SET_CONFIRM_GUIDE) ||
+        text[STOCK_CONFIRM_GUIDE_CALL / 4 + 1] != 0x00002021 ||
+        text[SUCCESS_BRANCH / 4] != 0x12000015 ||
+        text[SUCCESS_DIALOG / 4] != MAKE_CALL(base + NATIVE_DIALOG) ||
+        text[SUCCESS_DIALOG / 4 + 1] != 0x03a02821 ||
+        text[SHOW_RESULT_GUIDE_CALL / 4] != MAKE_CALL(base + SHOW_GUIDE) ||
+        text[SHOW_RESULT_GUIDE_CALL / 4 + 1] != 0)
+        return;
+
+    /* The original worker reads this interface and uses these same callbacks
+       before it initializes directories. Check the relocated table reference. */
+    const uint32_t *worker_code = text + FORMAT_WORKER / 4;
+    uint32_t hi = worker_code[0x08 / 4], lo = worker_code[0x0c / 4];
+    if ((hi & 0xffff0000) != 0x3c020000 || (lo & 0xffff0000) != 0x24420000 ||
+        ((hi << 16) + (int16_t)lo) + 0x10 != media_interface ||
+        worker_code[0x30 / 4] != 0x8c620098 ||
+        worker_code[0x60 / 4] != MAKE_CALL(base + STOCK_DELAY) ||
+        worker_code[0x6c / 4] != 0x8c620088)
         return;
 
     unsigned call = sctrlKernelQuerySystemCall(proxNativeFormatRequest);
@@ -310,6 +359,9 @@ void prox_patch_native_format(SceModule2 *mod)
     thunk(user->preview_result_thunk, 6, image + FORMAT_UI_PREVIEW_RESULT);
     thunk(user->warning_result_thunk, 6, image + FORMAT_UI_WARNING_RESULT);
     thunk(user->run_thunk, 4, image + FORMAT_UI_RUN);
+    thunk(user->complete_thunk, 11, image + FORMAT_UI_COMPLETE);
+    thunk(user->restart_thunk, 6, image + FORMAT_UI_RESTART_RESULT);
+    thunk(user->show_guide_thunk, 4, image + FORMAT_UI_SHOW_GUIDE);
     user->stock_worker[0] = text[FORMAT_WORKER / 4];
     user->stock_worker[1] = text[FORMAT_WORKER / 4 + 1];
     user->stock_worker[2] = MAKE_JUMP(base + FORMAT_WORKER + 8);
@@ -326,12 +378,21 @@ void prox_patch_native_format(SceModule2 *mod)
         .finish_warning = (void *)(base + FINISH_WARNING), .native_worker = (void *)user->stock_worker,
         .preview_callback = (void *)user->preview_result_thunk, .warning_callback = (void *)user->warning_result_thunk,
         .scan = (void *)(image + FORMAT_UI_SCAN), .scanned = (void *)(image + FORMAT_UI_SCANNED), .cookie = cookie,
+        .set_confirm_guide = (void *)(base + SET_CONFIRM_GUIDE),
+        .media_interface = (const uintptr_t *const *)media_interface,
+        .delay_us = (void *)(base + STOCK_DELAY),
+        .restart_callback = (void *)user->restart_thunk,
+        .show_guide = (void *)(base + SHOW_GUIDE),
+        .set_back_guide = (void *)(base + SET_BACK_GUIDE),
     };
+    restart_token = 0;
     settings_id = mod->modid;
     settings_text = base;
     text[FORMAT_WORKER / 4] = MAKE_JUMP(user->run_thunk);
     text[FORMAT_WORKER / 4 + 1] = 0;
     text[OPEN_DIALOG / 4] = MAKE_CALL(user->open_thunk);
     text[FINAL_DIALOG / 4] = MAKE_CALL(user->warning_thunk);
+    text[SUCCESS_DIALOG / 4] = MAKE_CALL(user->complete_thunk);
+    text[SHOW_RESULT_GUIDE_CALL / 4] = MAKE_CALL(user->show_guide_thunk);
     sync_cache();
 }

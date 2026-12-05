@@ -390,8 +390,17 @@ static int mount_first(void *context, const struct MsFormatMedia *identity, cons
     int matched = matching_insertion(target, 0) && ms_auto_read_sector(&target->reader, 0, actual) &&
                   !memcmp(actual + 444, expected + 444, SECTOR_BYTES - 444);
     int closed = dirs_card_cleanup();
-    return matched && closed && review_present(target) && ms_mount_first(&target->reader, first, FIRST_VOLUME_ID) &&
-           show_mounted_partition(&target->measured.plan) == 1;
+    if (!matched || !closed || !review_present(target) ||
+        !ms_mount_first(&target->reader, first, FIRST_VOLUME_ID) ||
+        show_mounted_partition(&target->measured.plan) != 1)
+        return 0;
+#ifdef PROX_FORMAT_RESIDENT
+    /* The intentional FAT reopen updates the change counter. The writes are
+       already closed and the first partition has been verified. */
+    return MScmIsMediumInserted() == 1;
+#else
+    return review_present(target);
+#endif
 }
 #endif
 

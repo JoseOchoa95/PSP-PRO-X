@@ -11,7 +11,7 @@ A community-driven custom firmware based on PRO-C for PSP-2000 consoles running 
 - **Storage checks and update cleanup.** The update offer shows the Memory Stick space needed for staging. PROUPDATE checks internal storage, clears verified obsolete updater slots while preserving the installed and incoming workers, then checks free space again before writing. It verifies the installed firmware and retires older workers before reporting completion. The startup cleaner verifies the installed build before removing temporary firmware files, the downloaded EBOOT and the updater's `PROXDIAG` files from the card.
 - **PRO-C game and plugin features.** Launch PSP ISO and CSO images from the Memory Stick with selectable ISO drivers. Manage XMB, game and POPS plugins through the existing `seplugins` configuration.
 - **VSH and Recovery menus.** Adjust clock speeds and USB device selection, with optional translations and fonts.
-- **Memory Stick formatting preview in unreleased v0.6.0.** **Settings → System Settings → Format Memory Stick** shows a native, scrollable FAT32 layout for eligible extended-capacity cards and uses Sony's final confirmation. Physical PSP validation of the flow is planned for v0.6.1.
+- **Memory Stick formatting in unreleased v0.6.3.** **Settings → System Settings → Format Memory Stick** previews the FAT32 layout for eligible extended-capacity cards. After formatting, PRO-X waits for Accept before restarting. The owner verified the extended-format restart flow on PSP with build `pro-x-13591f34c8f1`.
 
 ## Local diagnostics
 
