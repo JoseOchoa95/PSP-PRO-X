@@ -68,6 +68,63 @@ static unsigned int completion_button_slot(SceModule2 *mod)
     return hits==1?found:0;
 }
 #endif
+#if defined(PROX_NATIVE_DEDICATED_OTA) && defined(PROX_NATIVE_BACKGROUND)
+static unsigned int power_patched_slot, power_patched_target, power_dialog_target;
+
+static int patch_offer_power_gate(SceModule2 *mod, unsigned int completion_slot, unsigned int confirm_stub,
+                                  unsigned int dialog_stub)
+{
+    enum { OFFER_EVENT_DELTA = 36, NOTICE_CALL = 0x9c };
+    unsigned int entry = completion_slot - sizeof(unsigned int) - OFFER_EVENT_DELTA;
+    if (!confirm_stub || !dialog_stub || !in_module(mod, entry - 12, 36))
+        return -1;
+    unsigned int *event = (void *)entry;
+    if (event[-1] || event[2] || event[5] ||
+        !event_name(mod, event[-3], "onActivateNetworkCheckVersion") ||
+        !event_name(mod, event[0], "onPushNetworkInsertMs") ||
+        !event_name(mod, event[3], "onInitNetworkDownloadProgress"))
+        return -2;
+    unsigned int slot = (unsigned int)&event[1];
+    unsigned int handler = event[1];
+    if (slot == power_patched_slot && handler == power_patched_target) {
+        _sw(0x08000000u | ((power_dialog_target & 0x0fffffffu) >> 2), dialog_stub);
+        _sw(0, dialog_stub + 4);
+        return 0;
+    }
+    if ((handler & 3u) || handler < mod->text_addr || mod->text_size < NOTICE_CALL + 8 ||
+        handler - mod->text_addr > mod->text_size - NOTICE_CALL - 8 ||
+        !in_module(mod, handler, NOTICE_CALL + 8))
+        return -3;
+    const unsigned int *text = (const void *)handler;
+    unsigned int get = text[NOTICE_CALL / 4];
+    if (text[0] != 0x27bdfea0u || text[1] != 0xafbf0158u || text[NOTICE_CALL / 4 - 1] != 0x24060002u ||
+        (get >> 26) != 3 || text[NOTICE_CALL / 4 + 1] != 0x00003821u)
+        return -4;
+    unsigned int notice = ((handler + NOTICE_CALL + 4) & 0xf0000000u) | ((get & 0x03ffffffu) << 2);
+    if (notice < mod->text_addr || notice - mod->text_addr > mod->text_size - 8 ||
+        !in_module(mod, notice, 8) || *(const unsigned int *)notice != 0x27bdffc0u ||
+        *(const unsigned int *)(notice + 4) != 0xafbf0030u)
+        return -4;
+    unsigned int dialog = 0;
+    unsigned int bridge = prox_native_update_power_gate(handler, notice, confirm_stub, &dialog);
+    if (!bridge)
+        return -5;
+    event[1] = bridge;
+    _sw(0x08000000u | ((dialog & 0x0fffffffu) >> 2), dialog_stub);
+    _sw(0, dialog_stub + 4);
+    power_patched_slot = slot;
+    power_patched_target = bridge;
+    power_dialog_target = dialog;
+    return 0;
+}
+#ifdef PROX_UPDATE_NATIVE
+int prox_native_test_offer_power_gate(SceModule2 *mod, unsigned int completion_slot, unsigned int confirm_stub,
+                                      unsigned int dialog_stub)
+{
+    return patch_offer_power_gate(mod, completion_slot, confirm_stub, dialog_stub);
+}
+#endif
+#endif
 int prox_hook_native_probe_imports(SceModule2 *mod)
 {
     SEConfig config;
@@ -75,6 +132,9 @@ int prox_hook_native_probe_imports(SceModule2 *mod)
 #if defined(PROX_NATIVE_INSTALL_PREVIEW) || defined(PROX_NATIVE_BACKGROUND)
     unsigned int completion_slot=0,completion_noop=0;
     unsigned int back_count=0,back_site=0,back_redirect=0,gui_count=0;
+#if defined(PROX_NATIVE_DEDICATED_OTA) && defined(PROX_NATIVE_BACKGROUND)
+    unsigned int confirm_stub=0, dialog_stub=0;
+#endif
     prox_native_completion_guard(0);
     completion_slot=completion_button_slot(mod);
     if(!completion_slot) return -1;
@@ -105,6 +165,12 @@ int prox_hook_native_probe_imports(SceModule2 *mod)
             for(j=0;j<16;++j) {
                 unsigned int k;
                 for(k=0;k<j;++k) if(table->fnids[k]==table->fnids[j]) return -1;
+#if defined(PROX_NATIVE_DEDICATED_OTA) && defined(PROX_NATIVE_BACKGROUND)
+                /* These are the same CommonGui imports used by the native
+                 * confirm-only prompt in Sony's system settings. */
+                if(table->fnids[j]==0xc77db3beu) confirm_stub=(unsigned int)&table->funcs[j*2];
+                if(table->fnids[j]==0x0689ba75u) dialog_stub=(unsigned int)&table->funcs[j*2];
+#endif
                 if(table->fnids[j]!=0xf708c5e4) continue;
                 if(back_count++ || count>=32) return -1;
                 back_site=count;calls[count]=0;sites[count++]=(unsigned int)&table->funcs[j*2];
@@ -211,6 +277,9 @@ int prox_hook_native_probe_imports(SceModule2 *mod)
     }
     _sw(completion_noop,completion_slot);
     prox_native_completion_guard(1);
+#if defined(PROX_NATIVE_DEDICATED_OTA) && defined(PROX_NATIVE_BACKGROUND)
+    patch_offer_power_gate(mod, completion_slot, confirm_stub, dialog_stub);
+#endif
 #endif
     return 0;
 }

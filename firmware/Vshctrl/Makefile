@@ -14,6 +14,13 @@ OBJS += native_flash_preflight.o ../Common/prox_flash_capacity.o ../Common/prox_
 endif
 ifneq ($(findstring -DPROX_NATIVE_OTA=1,$(PROX_NATIVE_UPDATE_FLAGS)),)
 OBJS += native_error_text.o
+ifneq ($(findstring -DPROX_NATIVE_DEDICATED_OTA=1,$(PROX_NATIVE_UPDATE_FLAGS)),)
+EXTRA_CLEAN += update-power-ui.o update-power-ui.bin native_update_power_ui_image.h
+native_error_text.o: native_update_power_ui_image.h
+native_update_power_ui_image.h: native_update_power_ui.c native_update_power_ui.h memory_stick_format_ui.h make-format-ui-image.py
+	$(CC) -std=gnu11 -Os -ffreestanding -fno-pic -mno-abicalls -G0 -fno-jump-tables -Wall -Wextra -Werror -c native_update_power_ui.c -o update-power-ui.o
+	python3 make-format-ui-image.py update-power-ui.o update-power-ui.bin $@ update_power_ui
+endif
 ifeq ($(findstring -DPROX_NATIVE_RESIDENT_QUERY=1,$(PROX_NATIVE_UPDATE_FLAGS)),)
 OBJS += native_query_cache.o
 endif

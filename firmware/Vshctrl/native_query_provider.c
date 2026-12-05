@@ -421,6 +421,22 @@ const char *proxNativeQueryTextKey(const char *key)
     return key;
 #endif
 }
+int proxNativeUpdateDcOnline(void)
+{
+#if defined(PROX_NATIVE_DEDICATED_OTA) && !defined(PROX_NQ_PROVIDER_TEST)
+    int (*online)(void) = (void *)sctrlHENFindFunction("scePower_Service", "scePower", 0x87440f5e);
+    if (!online)
+        online = (void *)sctrlHENFindFunction("scePower_Service", "scePower_driver", 0x87440f5e);
+    if (!online)
+        return 0;
+    int k1 = pspSdkSetK1(0);
+    int ready = online() == 1;
+    pspSdkSetK1(k1);
+    return ready;
+#else
+    return 0;
+#endif
+}
 int proxNativeQueryInitEx(const void *allocate,const void *release)
 {
     unsigned int mask,lease,start; int rc,k1,loaded,loading;

@@ -103,6 +103,9 @@ static SceUID load_satelite(void)
 #include "native_query_provider.h"
 #include "native_completion_preview.h"
 #endif
+#ifdef PROX_NATIVE_DEDICATED_OTA
+#include "native_error_text.h"
+#endif
 int _sceCtrlReadBufferPositive(SceCtrlData *ctrl, int count)
 {
 	int ret;
@@ -111,6 +114,12 @@ int _sceCtrlReadBufferPositive(SceCtrlData *ctrl, int count)
 
 	ret = (*g_sceCtrlReadBufferPositive)(ctrl, count);
 	k1 = pspSdkSetK1(0);
+#ifdef PROX_NATIVE_DEDICATED_OTA
+	if (ret > 0 && ret <= count && prox_native_update_power_dialog_open()) {
+		for (int i = 0; i < ret; ++i)
+			ctrl[i].Buttons &= ~PSP_CTRL_CIRCLE;
+	}
+#endif
 
 #if defined(PROX_NATIVE_INSTALL_PREVIEW) || defined(PROX_NATIVE_BACKGROUND)
 	/* Diagnostic-only bounded input ownership, never a permanent global lock. */
