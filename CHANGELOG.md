@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### v0.6.2 — Manual installer
+
+- PROUPDATE reclaims space from verified obsolete updater modules before firmware writes and rechecks available flash0 space before installing. It preserves the worker used by the installed firmware, the incoming worker and pending recovery data.
+- PROUPDATE verifies the installed firmware and retires remaining obsolete updater modules before reporting completion.
+
 ### Web Debug v0.6.1
 
 - Add a local Windows dashboard to capture audio, PSPLink, or both. Play back the recording and save the selected sources with timestamps and manual markers.

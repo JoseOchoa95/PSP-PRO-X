@@ -17,7 +17,7 @@ INCDIR = ../include ../Common ../Updater ../Updater/vendor/mbedtls/include
 CFLAGS = -Os -G0 -Wall -DMBEDTLS_CONFIG_FILE=\"prox_mbedtls_config.h\"
 ifneq ($(findstring -DPROX_NATIVE_RESIDENT_QUERY=1,$(PROX_NATIVE_UPDATE_FLAGS)),)
 CFLAGS += -DPROX_NATIVE_RESIDENT_QUERY=1
-OBJS += resident_image.o resident_capacity.o installer_flash_capacity.o
+OBJS += resident_image.o resident_capacity.o resident_preinstall.o installer_flash_capacity.o ../Common/prox_resident_retirement.o
 installer_flash_capacity.o: ../Common/prox_flash_capacity.c ../Common/prox_flash_capacity.h
 	$(CC) $(CFLAGS) -I../Common -c $< -o $@
 ifneq ($(findstring -DPROX_NATIVE_DEDICATED_OTA=1,$(PROX_NATIVE_UPDATE_FLAGS)),)

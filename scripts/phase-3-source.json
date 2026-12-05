@@ -2,8 +2,8 @@
   "status": "v0.6.0 native Memory Stick format candidate with revised preview and faster ordinary-card fallback scan",
   "modified": {
     "FastRecovery/Makefile": "7f77f83c0992c7baf8dba69c6f6d43907b53c4facf5a2742537faf3b5eb9c10d",
-    "Installer/Makefile": "c91def2f75daa7502caec0b87e67def5c855eacb012142e9da88e4007abc58a2",
-    "Installer/main.c": "595432fc040d4f26c8cb996113f3f17650bb4451edeb780d1364cc1862237a16",
+    "Installer/Makefile": "04427fe233026b17a7a33c1c0ea5d7a07a40762d64ca56d0daf2d0f6c11b5c04",
+    "Installer/main.c": "3007e7b7d182f0458acd5bcab2cfca1e1e3621e2c0eca42e7e843d92873e06da",
     "PXE/Launcher/Makefile": "26f6990fa71acf384b85b38033c3e6a335738724bc292129b861cb721e93493f",
     "PXE/Launcher/main.c": "a8433f655cd4541e05458e16cadbf3d9fbdbfca34ee0f9e9c9da8d4dffaad69f",
     "SystemControl/Makefile": "b3b9499200d6c87239ca73f0d1cb1966c49129ae5cad98b2304db59c6a9ae083",
@@ -28,15 +28,15 @@
     "Common/prox_native_query.h": "8cb1fe1b35b9f00f56856cc52831c82f6dc3e2ddad38f10b079bf5afac215639",
     "Common/prox_ota_args.h": "3c1fc012238e044eed63834682d66a729a429dcbc535f8221f33f42ad03d538a",
     "Common/prox_pbp_payload.h": "7b67aeb5e93c244db3e1545506789c04922bb1eb6178d67ca0a00a13166d8692",
-    "Common/prox_product.h": "c50dcb12aa9448fe2eee57bc445b8bd81fd2c5c369ce70fe9d86e7c81928f700",
-    "Common/prox_product.mk": "ea824fd6ad359fc65b44e30e07db6c030fbd64125e8391e9b5d7610e276ba5e1",
+    "Common/prox_product.h": "0f2ea36d35637bc121c8c772237346c08450b27e9d379310c7dbd7c0e171cdf7",
+    "Common/prox_product.mk": "418627c16cd723a445a9491446e1ee8e2a94037b14cb4397f102ac1cdd556e2f",
     "Common/prox_resident_query.h": "6963a6357441dbf685dc51ee3ec09683c4dee628167d4c30af2dd5b7c6d3e8b7",
     "Common/prox_resident_slot.h": "1cd583b0b54f0370024a6f70a5a49d2c74e5094bca40f348ed0ac03d88928eec",
     "Installer/flash_capacity/Makefile": "86d0962b4b6d0e42a37fd26f712715f9c18ece1d6fa787495af45330b74d4e6d",
     "Installer/flash_capacity/exports.exp": "ce9a09a698ce68735356f768bcddd4dbb75d2f0435c688edc36d66ba6362d9d8",
     "Installer/flash_capacity/main.c": "207fe080400148556f3490d17da1fbf4bbe579590af02fc7b32fb6c68525602a",
     "Installer/flash_capacity_result.h": "ad2dfe6804a88e1432343494c2892ec712a448974e5a5471690e10bcc5a690a9",
-    "Installer/resident_capacity.c": "c62ea254a3ba4f6f3442b05c5109b8f607fa08ea7e34a2281acbef20b53692f8",
+    "Installer/resident_capacity.c": "a99201c17e4e306e6b02c38411418dbf3090d46ba83f7e94c60d30eeec5ad3b1",
     "Installer/resident_completion.c": "b6581f793f51d1ff3ee83ef1e0993447cf9e6acf3223339cef593243932d4067",
     "Installer/resident_completion.h": "5732e3ba20a307642807803fca5539a4db23956cab1230469f0202fe1e527fa0",
     "Installer/resident_image.c": "b69d879097fac3026343906a2003decfa5344dd2951734af4468a04244e6fa36",
@@ -255,6 +255,10 @@
     "tools/netdiag/protocol.c": "c116ebc0455a14e518181f36981b808e555a6a16f82ee3758f76edd3a3fde9a1",
     "tools/netdiag/protocol.h": "09e1cc71d9368469c330fdadd2ded63b8b68f868ae448896718309065290fab5",
     "tools/updateverify/Makefile": "54c17d0a3b2f984e158099f9c859a8fb58b85afe2ed798386d1dff28f71a3e47",
-    "tools/updateverify/main.c": "a0d048998fd2d27beeeab582089ad8470e8312da492a0656b1adc1e27a0cfb28"
+    "tools/updateverify/main.c": "a0d048998fd2d27beeeab582089ad8470e8312da492a0656b1adc1e27a0cfb28",
+    "Common/prox_resident_retirement.c": "7e717d0c2ce5de02e906e0316a4bbcdaaf8f10ef74bbe7d3397e5c98b6c72542",
+    "Common/prox_resident_retirement.h": "a23a584a241767dc2c33bb6fe8f7926bedd265d7a90d47b99872a85b938d759b",
+    "Installer/resident_preinstall.c": "ded48b2448ed35accfbb6cb8ffe0d5fadc80d9f19b554b70b97f3fd6a91afc2a",
+    "Installer/resident_preinstall.h": "5b9a6fc3930d563b9614cbe6724896bbf4cfb7c05e698dd6c85310d7fb8e12b0"
   }
 }

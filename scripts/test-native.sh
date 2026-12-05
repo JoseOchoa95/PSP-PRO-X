@@ -292,6 +292,15 @@ cc -std=gnu99 -Wall -Wextra -Werror -DPROX_NATIVE_CLEANUP_TEST -DPROX_NATIVE_DED
     artifacts/phase3/https-native/mbedtls/library/sha256.c \
     artifacts/phase3/https-native/mbedtls/library/platform_util.c -o /tmp/test-native-cleanup
 /tmp/test-native-cleanup
+cc -std=gnu99 -Wall -Wextra -Werror -DPROX_RESIDENT_RETIREMENT_TEST \
+    -I tests/native -I firmware/Common -I firmware/Updater \
+    tests/native/test_resident_retirement.c firmware/Common/prox_resident_retirement.c -o /tmp/test-resident-retirement
+/tmp/test-resident-retirement
+cc -std=gnu99 -Wall -Wextra -Werror -DPROX_RESIDENT_PREINSTALL_TEST -DPROX_RESIDENT_RETIREMENT_TEST \
+    -I tests/native -I firmware/Installer -I firmware/Common -I firmware/Updater \
+    tests/native/test_resident_preinstall.c firmware/Installer/resident_preinstall.c \
+    firmware/Common/prox_resident_retirement.c -lz -o /tmp/test-resident-preinstall
+/tmp/test-resident-preinstall
 cc -std=gnu99 -Wall -Wextra -Werror -DPROX_RESIDENT_LOADER_TEST \
     -DMBEDTLS_CONFIG_FILE=\"prox_resident_sha256_config.h\" \
     -I tests/native -I firmware/Updater -I firmware/Vshctrl -I /tmp/prox-resident-fixture \

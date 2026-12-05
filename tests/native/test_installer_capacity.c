@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int prox_resident_capacity_ready(const char *, const uint32_t *, unsigned int);
+#include "resident_preinstall.h"
 
 static const char installer[] = "ms0:/PSP/GAME/PROUPDATE/installer.prx";
 static const char helper[] = "ms0:/PSP/GAME/PROUPDATE/" PROX_CAPACITY_TEMP_FILE;
@@ -259,9 +259,11 @@ int main(void)
     return_start_status = 0;
     free_clusters = 5;
     assert(prox_resident_capacity_ready(installer, sizes, 2) < 0 && !exists);
+    assert(prox_resident_capacity_for_cleanup(installer, sizes, 2) == 1 && !exists);
 
     int before = starts;
     assert(prox_resident_capacity_ready("flash0:/installer.prx", sizes, 2) < 0);
+    assert(prox_resident_capacity_for_cleanup("flash0:/installer.prx", sizes, 2) < 0);
     exists = 1;
     int previous_writes = writes;
     assert(prox_resident_capacity_ready(installer, sizes, 2) < 0 && exists && writes == previous_writes);
