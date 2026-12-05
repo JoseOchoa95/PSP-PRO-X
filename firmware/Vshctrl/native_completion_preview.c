@@ -11,6 +11,7 @@
 static ProxCompletionState notice;
 static unsigned short *user_text;
 #ifdef PROX_NATIVE_DEDICATED_OTA
+#include "native_error_text.h"
 static unsigned short *user_offer;
 void prox_native_offer_buffer(unsigned short *buffer) { user_offer=buffer; }
 #endif
@@ -55,6 +56,11 @@ const unsigned short *proxNativeCompletionText(const char *key)
 {
     unsigned int mask,generation,address=(unsigned int)key,i;int k1;const unsigned short *result=NULL;
     if(!key || address<0x08800000u || address>0x0c000000u-64) return NULL;
+#ifdef PROX_NATIVE_DEDICATED_OTA
+    const unsigned short *power_text = prox_native_update_power_text(key);
+    if (power_text)
+        return power_text;
+#endif
     k1=pspSdkSetK1(0);
     for(i=0;i<64;++i) if(!key[i]) break;
 #ifdef PROX_NATIVE_DEDICATED_OTA
