@@ -70,6 +70,7 @@ static unsigned int completion_button_slot(SceModule2 *mod)
 #endif
 int prox_hook_native_probe_imports(SceModule2 *mod)
 {
+    SEConfig config;
     unsigned int offset=0,sites[32],calls[32],count=0,provider_count=0;
 #if defined(PROX_NATIVE_INSTALL_PREVIEW) || defined(PROX_NATIVE_BACKGROUND)
     unsigned int completion_slot=0,completion_noop=0;
@@ -84,7 +85,9 @@ int prox_hook_native_probe_imports(SceModule2 *mod)
 #if defined(PROX_NATIVE_OFFER_PREVIEW) || defined(PROX_NATIVE_OTA)
     unsigned int io_count=0,io_seen=0;
 #endif
-    if(!conf.useownupdate || ((unsigned int)mod->stub_top&3) || mod->stub_size>16384 ||
+    /* The VSH startup snapshot can predate the saved Recovery setting. */
+    if(sctrlSEGetConfig(&config)!=0 || !config.useownupdate) return -1;
+    if(((unsigned int)mod->stub_top&3) || mod->stub_size>16384 ||
        !in_module(mod,(unsigned int)mod->stub_top,mod->stub_size)) return -1;
     while(offset<mod->stub_size) {
         PspModuleImport *table=(void *)((unsigned int)mod->stub_top+offset);

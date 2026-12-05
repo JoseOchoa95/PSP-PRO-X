@@ -7,8 +7,11 @@
 #if defined(PROX_NATIVE_OFFER_PREVIEW) || defined(PROX_NATIVE_OTA)
 #include "native_offer_preview.h"
 #endif
-struct Config conf={1}; unsigned int psp_fw_version=FW_661;
+struct Config conf={0}; unsigned int psp_fw_version=FW_661;
+static SEConfig saved_config={1};
+static int config_result;
 static SceModule *loaded; static int missing;
+int sctrlSEGetConfig(SEConfig *config) { *config=saved_config; return config_result; }
 int pspSdkSetK1(int x) { (void)x; return 0; }
 int sceIoOpen(const char *p,int f,int m) { (void)p; (void)f; (void)m; return -1; }
 int sceIoWrite(int f,const void *p,int n) { (void)f; (void)p; return n; }
@@ -188,9 +191,17 @@ int main(void)
     assert(*(unsigned int *)memory==0x03e00008 && *(unsigned int *)(memory+4)==0x3c028001);
     memcpy(nids,expected,sizeof(expected)); missing=1; patch_update_plugin_module(&module);
     for(i=0;i<20;++i) assert(stubs[i]==0x5a5a5a5a);
-    missing=0; conf.useownupdate=0; patch_update_plugin_module(&module);
+    missing=0; conf.useownupdate=1; saved_config.useownupdate=0;
+    *(unsigned int *)memory=0x27bdfff0; *(unsigned int *)(memory+4)=0xafbf0000;
+    patch_update_plugin_module(&module);
     for(i=0;i<20;++i) assert(stubs[i]==0x5a5a5a5a);
+    assert(*(unsigned int *)memory==0x03e00008 && *(unsigned int *)(memory+4)==0x3c028001);
+    saved_config.useownupdate=1; config_result=-2;
+    *(unsigned int *)memory=0x27bdfff0; *(unsigned int *)(memory+4)=0xafbf0000;
+    patch_update_plugin_module(&module);
+    for(i=0;i<20;++i) assert(stubs[i]==0x5a5a5a5a);
+    assert(*(unsigned int *)memory==0x03e00008 && *(unsigned int *)(memory+4)==0x3c028001);
     munmap(memory,4096);
-    puts("PASS: all-ten native imports, preserved original entry, atomic rejection, disabled/missing syscall fail closed");
+    puts("PASS: all-ten native imports, atomic rejection, current preference and failed configuration reads");
     return 0;
 }

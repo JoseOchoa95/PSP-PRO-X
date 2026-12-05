@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### v0.6.4 — System Update
+
+- Read the saved Internet update setting when System Update opens. Verified menu opening and the no-newer-stable result on one PSP-2000.
+
 ### v0.6.3 — Extended Memory Stick formatting
 
 - Warn before formatting that the system will restart. The final Yes/No warning shows only the Accept guide.

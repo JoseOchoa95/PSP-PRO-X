@@ -19,8 +19,8 @@ typedef struct {
 } PspModuleImport;
 typedef struct { long st_size; } SceIoStat;
 struct SceKernelLoadExecVSHParam { size_t size, args; void *argp; const char *key; };
-struct Config { int useownupdate; };
-extern struct Config conf;
+typedef struct Config { int useownupdate; } SEConfig;
+extern SEConfig conf;
 extern unsigned int psp_fw_version;
 #define FW_661 0x06060110
 #define PSP_O_WRONLY 1
@@ -36,5 +36,6 @@ int sceIoGetstat(const char *, SceIoStat *);
 int sctrlKernelLoadExecVSHMs2(const char *, struct SceKernelLoadExecVSHParam *);
 int sctrlKernelLoadExecVSHEf2(const char *, struct SceKernelLoadExecVSHParam *);
 unsigned int sctrlKernelQuerySystemCall(void *);
+int sctrlSEGetConfig(SEConfig *config);
 SceModule *sceKernelFindModuleByName(const char *);
 #endif
