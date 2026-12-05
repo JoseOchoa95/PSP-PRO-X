@@ -225,6 +225,8 @@ Existing scripts may use other locations for intermediate output, but the final 
 
 Keep generated binaries and packages out of source commits. Preserve existing ignore rules and add a narrowly scoped `builds/` rule if needed to prevent accidental inclusion. This does not authorize force-adding ignored workflow or context records.
 
+Keep PSP test-only plugin source and binaries under the ignored `local-test-plugins/` directory. Use `release/SEPLUGINS/` in a local test kit when it needs a plugin. Keep these plugins out of Git commits, pull requests, and public release assets.
+
 ### Build version policy
 
 Use [Semantic Versioning 2.0.0](https://semver.org/) for PRO-X product versions. During the `0.y.z` development series, follow these project rules for changes that will be delivered from a branch.

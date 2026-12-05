@@ -34,6 +34,14 @@ PHASE3_MODIFIED = {'Installer/main.c', 'Installer/Makefile', 'PXE/Launcher/main.
                    'PXE/Launcher/Makefile', 'FastRecovery/Makefile', 'Vshctrl/Makefile', 'Vshctrl/vshmenu.c'}
 
 
+# The pinned upstream reference includes this optional PRO-C test plugin.
+LOCAL_ONLY_UPSTREAM_FILES = {
+    'ISODrivers/Helper/Makefile',
+    'ISODrivers/Helper/README.txt',
+    'ISODrivers/Helper/main.c',
+}
+
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -93,7 +101,9 @@ def verify_source(reference):
     require(set(phase3['modified']) == PHASE3_MODIFIED, 'Phase 3 modified its reviewed source scope')
     require(set(phase2['modified']) == PHASE2_MODIFIED and set(phase2['added']) == PHASE2_ADDED,
             'Phase 2 changed its authorized file scope')
-    require(set(actual) == set(reference['source_files']) | set(phase2['added']) | set(phase3['added']),
+    expected_files = set(reference['source_files']) - LOCAL_ONLY_UPSTREAM_FILES
+    expected_files.update(phase2['added'], phase3['added'])
+    require(set(actual) == expected_files,
             'Unexpected/missing firmware files')
     changes = []
     for name, value in actual.items():

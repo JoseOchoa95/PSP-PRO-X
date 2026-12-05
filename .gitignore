@@ -4,6 +4,7 @@
 
 # Generated packages, intermediate output and local release staging
 /artifacts/
+/local-test-plugins/
 /builds/
 /build/
 /release/
