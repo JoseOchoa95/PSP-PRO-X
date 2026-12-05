@@ -109,7 +109,7 @@
     "Updater/update.h": "6c70a90ae6936c457c0171e94a6e3a1e4f5de84ab0e0a1701afd8c734f2d8e34",
     "Updater/vendor/mbedtls-3.6.7.tar.bz2": "a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6",
     "Vshctrl/make-format-ui-image.py": "479f4655cadfac6274972df7277484486d2579f69c99a839256b62ca0741f9ec",
-    "Vshctrl/memory_stick_format_platform.c": "7500ab63ce2ecd78d9232fe55ec21f241fa23da9edb1f5fbc3ece9ee95a79818",
+    "Vshctrl/memory_stick_format_platform.c": "be5a1d5edf22155d67da4b169857bf86aeea4f37d5189cabb0b789c4b729a3ee",
     "Vshctrl/memory_stick_format_review.c": "858b88f219bab141d5a06216acb526dbeaee243ec57843437ca309c9743948f2",
     "Vshctrl/memory_stick_format_review.h": "962f2cafa016418e79a27948a398aa432d910069b27acf93fe8c9cb7742bf4b3",
     "Vshctrl/memory_stick_format_text.c": "84af5fc0d3e809d551ceebd5b4058e064f0da503d3678220f5944921ab95598b",

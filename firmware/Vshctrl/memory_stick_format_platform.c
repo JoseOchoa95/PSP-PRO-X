@@ -102,9 +102,16 @@ static int scan(void)
         return (int)(generation << 1);
     }
     if (prox_format_review_open(&session.review, generation, &preview)) {
-        unsigned chars = prox_format_text(&session.review, system_language(), user->text, PROX_FORMAT_TEXT_UNITS);
+        unsigned language = system_language();
+        unsigned chars = prox_format_text(&session.review, language, user->text, PROX_FORMAT_TEXT_UNITS);
         if (chars) {
             user->ui.body.length = chars;
+            user->ui.restart_warning = (struct ProxPafWide){user->restart_text[PROX_RESTART_WARNING],
+                prox_format_restart_text(language, PROX_RESTART_WARNING, user->restart_text[PROX_RESTART_WARNING])};
+            user->ui.restart_notice = (struct ProxPafWide){user->restart_text[PROX_RESTART_NOTICE],
+                prox_format_restart_text(language, PROX_RESTART_NOTICE, user->restart_text[PROX_RESTART_NOTICE])};
+            user->ui.restart_error = (struct ProxPafWide){user->restart_text[PROX_RESTART_ERROR],
+                prox_format_restart_text(language, PROX_RESTART_ERROR, user->restart_text[PROX_RESTART_ERROR])};
             session.stage = EXTENDED;
             return (int)((generation << 1) | 1);
         }
@@ -134,7 +141,10 @@ static int dispatch(unsigned action, unsigned token)
         if (session.stage != IDLE || !token || token != restart_token)
             return PROX_FORMAT_NO_ACCESS;
         restart_token = 0;
-        return sctrlKernelExitVSH(NULL);
+        /* Resolve sctrlKernelExitVSH when needed so VshCtrl can start without this import. */
+        typedef int (*RestartVsh)(struct SceKernelLoadExecVSHParam *);
+        RestartVsh restart = (void *)sctrlHENFindFunction("SystemControl", "SystemCtrlForKernel", 0x2794ccf4);
+        return restart ? restart(NULL) : PROX_FORMAT_NO_ACCESS;
     }
     if (session.stage == IDLE || token != generation)
         return PROX_FORMAT_NO_ACCESS;
@@ -375,13 +385,6 @@ void prox_patch_native_format(SceModule2 *mod)
         .show_guide = (void *)(base + SHOW_GUIDE),
         .set_back_guide = (void *)(base + SET_BACK_GUIDE),
     };
-    unsigned language = system_language();
-    user->ui.restart_warning = (struct ProxPafWide){user->restart_text[PROX_RESTART_WARNING],
-        prox_format_restart_text(language, PROX_RESTART_WARNING, user->restart_text[PROX_RESTART_WARNING])};
-    user->ui.restart_notice = (struct ProxPafWide){user->restart_text[PROX_RESTART_NOTICE],
-        prox_format_restart_text(language, PROX_RESTART_NOTICE, user->restart_text[PROX_RESTART_NOTICE])};
-    user->ui.restart_error = (struct ProxPafWide){user->restart_text[PROX_RESTART_ERROR],
-        prox_format_restart_text(language, PROX_RESTART_ERROR, user->restart_text[PROX_RESTART_ERROR])};
     restart_token = 0;
     settings_id = mod->modid;
     settings_text = base;

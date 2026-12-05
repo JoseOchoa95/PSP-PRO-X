@@ -6,7 +6,7 @@
 
 - Warn before formatting that the system will restart. The final Yes/No warning shows only the Accept guide.
 - After a successful extended format, wait for Accept before restarting into PRO-X. The restart notice shows only the Accept guide.
-- Retain the v0.6.2 installer cleanup. The owner confirmed that v0.6.3 waited for Accept, restarted, loaded partition 1 and opened Network Settings on PSP.
+- Retain the v0.6.2 installer cleanup. The owner verified activation and the extended-format restart flow on PSP with build `pro-x-13591f34c8f1`.
 
 ### v0.6.2 — Manual installer
 
