@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRO-X Web Debug</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1>PRO-X Web Debug</h1>
+      <span id="session-state" class="status">Sin grabación</span>
+    </header>
+
+    <div class="workspace">
+      <div class="tools">
+        <section class="panel">
+          <h2>Captura</h2>
+          <label for="capture-mode">Fuentes de la sesión</label>
+          <select id="capture-mode">
+            <option value="both">Audio y PSPLink</option>
+            <option value="audio">Solo audio</option>
+            <option value="psplink">Solo PSPLink</option>
+          </select>
+          <button id="enable" type="button">Habilitar entradas</button>
+          <label for="device">Dispositivo</label>
+          <select id="device" disabled><option value="">Elige una entrada</option></select>
+          <label class="checkbox"><input id="processing" type="checkbox"> Aplicar filtros del navegador</label>
+          <label for="level">Nivel de entrada</label>
+          <meter id="level" min="-90" max="0" value="-90"></meter>
+          <div class="actions">
+            <button id="preview" type="button" disabled>Probar nivel</button>
+            <button id="record" class="primary" type="button" disabled>Grabar</button>
+            <button id="stop" type="button" disabled>Detener</button>
+            <button id="mark" type="button" disabled>Marcar X</button>
+          </div>
+          <p id="audio-status" class="message" role="status">Habilita las entradas para elegir el micrófono Realtek.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Grabación</h2>
+          <audio id="playback" controls preload="metadata" hidden></audio>
+          <p id="saved-status" class="message" role="status">Aquí aparecerán el audio y los archivos de la sesión.</p>
+          <div id="download-links" class="links" hidden>
+            <a id="audio-file" download>Audio</a>
+            <a id="audio-log-file" download>Log de audio</a>
+            <a id="log-file" download>Log PSPLink</a>
+            <a id="metadata-file" download>Marcas y tiempos</a>
+          </div>
+          <button id="retry" type="button" hidden>Reintentar guardado</button>
+        </section>
+      </div>
+
+      <section class="panel console">
+        <header class="console-header">
+          <div>
+            <h2>PSPLink</h2>
+            <p id="log-source" class="message">Buscando archivo de captura…</p>
+          </div>
+          <time id="last-line" aria-label="Hora de la última línea"></time>
+        </header>
+        <pre id="log" tabindex="0" aria-label="Log de PSPLink"></pre>
+        <p id="receiver" class="message" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
