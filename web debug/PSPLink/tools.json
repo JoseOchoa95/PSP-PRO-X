@@ -1,0 +1,24 @@
+{
+  "version": "v3.2.1",
+  "assets": [
+    {
+      "name": "pspsh-windows.zip",
+      "sha256": "78c10ca9184366e84cf46204a289b0d0b4a0e65b1322c60468121cef74e148e0",
+      "platform": "windows",
+      "files": {
+        "psplinkusb-windows/usbhostfs_pc.exe": "0cddd59bc8b49e99e8192260b5ee859212ea2675d3c5ab9187d46bfe20ee2b5f",
+        "psplinkusb-windows/cygwin1.dll": "bee38a315667379528705aaa3edb3899cbfaaaea8e19db3214d3735d00240e71",
+        "psplinkusb-windows/cygusb0.dll": "3e3a0c93d77c53d9a273c248372e18e999b6fb30fa800e67be65cbcf93173aa8",
+        "psplinkusb-windows/cygncursesw-10.dll": "4e8faf6f865396b640716834cc0dfaf98c4f6a628abe6f054a0a750e2dc4ee84"
+      }
+    },
+    {
+      "name": "psplink.zip",
+      "sha256": "721be3c1dd4f82f9ac9b76183651af993de23cd8dfdcd0b85ece109697a92bec",
+      "platform": "psp",
+      "files": {
+        "psplink/usbhostfs.prx": "9b34158bbf32050d5d809fdaeed67cd81b79c46a7f6aa3419d8fdd7d5e73d0ca"
+      }
+    }
+  ]
+}

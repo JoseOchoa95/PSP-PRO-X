@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Web Debug v0.6.1
+
+- Add a local Windows dashboard to capture audio, PSPLink, or both. Play back the recording and save the selected sources with timestamps and manual markers.
+- Save separate PSPLink and audio logs. The audio log includes PC timestamps, elapsed time, RMS and peak levels, and estimated dominant frequency.
+- Read the live PSPLink output from the bundled capture workflow or an existing CMD log file.
+
 ### v0.6.0 — Native Memory Stick formatting
 
 - Preview verified extended-capacity cards from **Settings → System Settings → Format Memory Stick**. The native scrolling panel shows the card capacity, the FAT32 partition count, each partition's size and the 1 TB planning limit.

@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #142b27;
+  background: #f1f4f1;
+  --muted: #536963;
+  --line: #cbd8d2;
+  --accent: #075c49;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { width: min(1200px, calc(100% - 3rem)); margin: 2.5rem auto; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -.045em; }
+h2 { font-size: 1.04rem; }
+.page-header, .console-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.page-header { margin-bottom: 1.3rem; }
+.status { border: 1px solid var(--line); border-radius: 99px; padding: .4rem .7rem; background: white; }
+.workspace { display: grid; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); gap: 1rem; }
+.tools { display: grid; align-content: start; gap: 1rem; }
+.panel { min-width: 0; padding: 1.15rem; border: 1px solid var(--line); border-radius: .7rem; background: white; }
+.tools .panel { display: grid; gap: .75rem; }
+.tools label { font-size: .9rem; font-weight: 600; }
+.checkbox { display: flex; align-items: center; gap: .4rem; }
+button, select {
+  max-width: 100%;
+  min-height: 2.35rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: white;
+  color: inherit;
+  padding: .35rem .65rem;
+  font: inherit;
+}
+button { width: fit-content; cursor: pointer; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+button:disabled { cursor: default; opacity: .48; }
+button:not(:disabled):hover { filter: brightness(.94); }
+.actions, .links { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .65rem; }
+.links a { color: var(--accent); }
+audio, meter { width: 100%; }
+.message, time { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.console { display: grid; grid-template-rows: auto 1fr auto; gap: .75rem; }
+.console-header p { margin-top: .25rem; }
+time { white-space: nowrap; }
+pre {
+  margin: 0;
+  min-height: 25rem;
+  height: min(61vh, 42rem);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: .9rem;
+  border-radius: .4rem;
+  background: #152823;
+  color: #e3f2e8;
+  font: .79rem/1.55 ui-monospace, Consolas, monospace;
+}
+:focus-visible { outline: 2px solid #078b74; outline-offset: 3px; }
+@media (max-width: 740px) {
+  main { width: calc(100% - 1.5rem); margin-top: 1rem; }
+  .workspace { grid-template-columns: 1fr; }
+  .page-header { flex-wrap: wrap; }
+}

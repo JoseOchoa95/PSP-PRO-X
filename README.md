@@ -13,6 +13,10 @@ A community-driven custom firmware based on PRO-C for PSP-2000 consoles running 
 - **VSH and Recovery menus.** Adjust clock speeds and USB device selection, with optional translations and fonts.
 - **Memory Stick formatting preview in unreleased v0.6.0.** **Settings → System Settings → Format Memory Stick** shows a native, scrollable FAT32 layout for eligible extended-capacity cards and uses Sony's final confirmation. Physical PSP validation of the flow is planned for v0.6.1.
 
+## Local diagnostics
+
+[PRO-X Web Debug](web%20debug/README.md) is an optional Windows tool for recording audio and PSPLink independently or together. Combined sessions save both sources with PC timestamps for comparison.
+
 ## Installation guide
 
 ### First installation
