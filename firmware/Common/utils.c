@@ -183,14 +183,16 @@ SceUID get_thread_id(const char *name)
 {
 	int ret, count, i;
 	SceUID ids[128];
+	const int capacity = sizeof(ids) / sizeof(ids[0]);
 
-	ret = sceKernelGetThreadmanIdList(SCE_KERNEL_TMID_Thread, ids, sizeof(ids), &count);
+	ret = sceKernelGetThreadmanIdList(SCE_KERNEL_TMID_Thread, ids, capacity, &count);
 
 	if(ret < 0) {
 		return -1;
 	}
 
-	for(i=0; i<count; ++i) {
+	/* The SDK can report the total even if the supplied array is full. */
+	for(i=0; i<count && i<capacity; ++i) {
 		SceKernelThreadInfo info;
 
 		info.size = sizeof(info);

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### v0.7.0 — Memory Stick partition selector
+
+- Add **Switch Partition** to the XMB Memory Stick options on PSP-2000 running 6.61. The native dialog shows current FAT32 labels, capacities and the active volume.
+- Start the logical eject while the XMB is browsing the previous volume, synchronize pending writes on a writable volume and verify the target before attaching it.
+- Mount alternate volumes read-only and skip ISO cache saves on those volumes so closing the game list preserves file access. A full boot starts on the standard Sony mount.
+- Keep **Switch Partition** available while the card is being checked. The dialog shows **Reading the card...** during bounded retries and enables selection once the volumes are verified. Reopen the verified partition list from RAM after switching volumes. An external media change triggers a new scan. Bound thread lookup by the actual array capacity when opening the VSH menu with SELECT.
+- The owner verified cached reopening after a switch, game launches from both alternate volumes and return to the standard mount on integrated build `pro-x-2ba2f1d7180d`.
+- Resuming from sleep in the XMB can return to the standard Sony mount and refresh the partition list. Preserving the selected volume across sleep is planned for v0.7.1.
+
 ### v0.6.5 — System Update
 
 - Show a DC IN reminder after accepting the Internet update storage notice. Acknowledge it to return to the same offer, then connect the charger before trying again.

@@ -1,0 +1,3 @@
+PSP_EXPORT_START(ProxSelectForUser, 0, 0x4001)
+PSP_EXPORT_FUNC_HASH(proxPartitionSelectorRequest)
+PSP_EXPORT_END

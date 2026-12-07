@@ -1,5 +1,21 @@
 #!/bin/sh
 set -eu
+selector=firmware/Vshctrl/partition_selector
+fat32=firmware/tools/msswitch/fat32_probe.c
+catalog=firmware/Vshctrl/memory_stick_partition_catalog.c
+cc -std=c11 -Wall -Wextra -Werror -I firmware/Vshctrl -I firmware/tools/msswitch -I firmware/tools/msdiag \
+    tests/native/test_memory_stick_partition_catalog.c "$catalog" "$fat32" -o /tmp/test-ms-partition-catalog
+/tmp/test-ms-partition-catalog
+cc -std=c11 -Wall -Wextra -Werror -I "$selector" -I firmware/Vshctrl -I firmware/tools/msswitch -I firmware/tools/msdiag \
+    tests/native/test_selector_ui.c "$selector/selector_ui.c" -o /tmp/test-ms-selector-ui
+/tmp/test-ms-selector-ui
+cc -std=c11 -Wall -Wextra -Werror -I "$selector" -I firmware/Vshctrl -I firmware/tools/msswitch -I firmware/tools/msdiag \
+    tests/native/test_selector_window.c "$selector/selector_window.c" -o /tmp/test-ms-selector-window
+/tmp/test-ms-selector-window
+cc -std=c11 -Wall -Wextra -Werror -DSELECTOR_MOUNT_TEST -DMSMULTI_CARD_TRIAL -DMSAUTO_FORMAT_TRIAL \
+    -I tests/native -I "$selector" -I firmware/Vshctrl -I firmware/tools/msswitch -I firmware/tools/msdiag -I firmware/tools/msformat \
+    tests/native/test_selector_mount.c "$selector/selector_mount.c" "$catalog" "$fat32" -o /tmp/test-ms-selector-mount
+/tmp/test-ms-selector-mount
 cc -std=c11 -Wall -Wextra -Werror -I firmware/tools/msformat \
     tests/native/test_ms_format_layout.c firmware/tools/msformat/layout.c \
     firmware/tools/msformat/fat32_init.c -o /tmp/test-ms-format-layout

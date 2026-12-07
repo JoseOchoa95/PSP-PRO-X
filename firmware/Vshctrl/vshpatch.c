@@ -68,6 +68,10 @@ static void patch_vsh_module(SceModule2 * mod);
 static void hook_iso_file_io(void);
 static void hook_iso_directory_io(void);
 static void patch_sceCtrlReadBufferPositive(void); 
+#ifdef PROX_PARTITION_SELECTOR
+#include "selector_platform.h"
+#endif
+
 static void patch_Gameboot(SceModule2 *mod); 
 static void patch_hibblock(SceModule2 *mod); 
 static void patch_msvideo_main_plugin_module(u32 text_addr);
@@ -96,6 +100,9 @@ static int vshpatch_module_chain(SceModule2 *mod)
 		patch_vsh_module(mod);
 		patch_sceCtrlReadBufferPositive();
 		sync_cache();
+#ifdef PROX_PARTITION_SELECTOR
+		prox_schedule_partition_selector();
+#endif
 #ifdef PROX_NATIVE_DEDICATED_OTA
 		if(psp_fw_version == FW_661 && psp_model == PSP_2000) prox_native_schedule_boot_cleanup();
 #endif

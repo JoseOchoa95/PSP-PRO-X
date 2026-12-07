@@ -77,7 +77,18 @@ CFLAGS += -DCONFIG_661=1
 PSP_FW_VERSION = 661
 CFLAGS += -DPROX_FORMAT_RESIDENT=1 -DMSFORMAT_TRIAL -DMSDIAG_WRITE_TRIAL -DMSDIRS_CARD_TRIAL -DMSMULTI_CARD_TRIAL -DMSAUTO_FORMAT_TRIAL
 INCDIR += ../tools/msdiag ../tools/msformat ../tools/msswitch ../tools/mswrite
-VPATH += ../tools/msdiag ../tools/msformat ../tools/msswitch
+VPATH += ../tools/msdiag ../tools/msformat ../tools/msswitch partition_selector
+INCDIR += partition_selector
+CFLAGS += -DPROX_PARTITION_SELECTOR=1
+OBJS += selector_platform.o selector_window.o selector_mount.o memory_stick_partition_catalog.o
+OBJS += partition_backing.o partition_slot.o partition_route.o partition_view.o
+SELECTOR_EXPORTS = native_partition_selector_exports.inc
+EXTRA_CLEAN += selector-ui.o selector-ui.bin selector_ui_image.h
+
+selector_platform.o: selector_ui_image.h
+selector_ui_image.h: partition_selector/selector_ui.c partition_selector/selector_ui.h partition_selector/make-ui-image.py
+	$(CC) -std=c11 -Os -ffreestanding -fno-pic -mno-abicalls -G0 -fno-jump-tables -fno-builtin -Wall -Wextra -Werror -c $< -o selector-ui.o
+	python3 partition_selector/make-ui-image.py selector-ui.o selector-ui.bin $@
 OBJS += memory_stick_format_platform.o memory_stick_format_review.o memory_stick_format_text.o
 OBJS += auto_card.o auto_probe.o psp_media.o media_session.o probe.o stock_reader.o capacity.o
 OBJS += job.o layout.o gpt.o card_snapshot.o write_probe.o blank_capacity.o blank_probe.o
@@ -98,8 +109,8 @@ ASFLAGS = $(CFLAGS)
 
 BUILD_PRX = 1
 PRX_EXPORTS = exports-native-query.exp
-exports-native-query.exp: exports.exp native_query_exports.inc $(FORMAT_EXPORTS)
-	python3 -c 'from pathlib import Path; p=Path("exports.exp").read_text(); assert p.count("PSP_END_EXPORTS")==1; Path("$@").write_text(p.replace("PSP_END_EXPORTS", "\n".join(Path(path).read_text() for path in "native_query_exports.inc $(FORMAT_EXPORTS)".split())+"\nPSP_END_EXPORTS"))'
+exports-native-query.exp: exports.exp native_query_exports.inc $(FORMAT_EXPORTS) $(SELECTOR_EXPORTS)
+	python3 -c 'from pathlib import Path; p=Path("exports.exp").read_text(); assert p.count("PSP_END_EXPORTS")==1; Path("$@").write_text(p.replace("PSP_END_EXPORTS", "\n".join(Path(path).read_text() for path in "native_query_exports.inc $(FORMAT_EXPORTS) $(SELECTOR_EXPORTS)".split())+"\nPSP_END_EXPORTS"))'
 ifneq ($(filter -DPROX_NATIVE_OFFER_PREVIEW=1 -DPROX_NATIVE_OTA=1,$(PROX_NATIVE_UPDATE_FLAGS)),)
 PRX_EXPORTS = exports-native-preview.exp
 exports-native-preview.exp: exports-native-query.exp native_preview_exports.inc

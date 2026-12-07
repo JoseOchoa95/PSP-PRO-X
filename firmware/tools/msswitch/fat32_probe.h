@@ -13,6 +13,12 @@ struct Fat32VolumeIdentity {
     char label[12];
 };
 int fat32_read_volume_identity(ReadFatSector read, void *context, struct Fat32VolumeIdentity *identity);
+int fat32_read_boot_identity(ReadFatSector read, void *context, struct Fat32VolumeIdentity *identity);
+int fat32_read_partition_boot_identity(ReadFatSector read, void *context, uint32_t start, uint32_t sectors,
+                                       struct Fat32VolumeIdentity *identity);
+/* Checks the expected extent and returns the current root-directory label as FAT OEM bytes. */
+int fat32_read_partition_identity_oem(ReadFatSector read, void *context, uint32_t start, uint32_t sectors,
+                                      struct Fat32VolumeIdentity *identity);
 
 enum Fat32ProbeResult {
     FAT32_PROBE_MATCHED_FILE,

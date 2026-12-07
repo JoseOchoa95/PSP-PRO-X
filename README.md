@@ -13,6 +13,8 @@ A community-driven custom firmware based on PRO-C for PSP-2000 consoles running 
 - **VSH and Recovery menus.** Adjust clock speeds and USB device selection, with optional translations and fonts.
 - **Memory Stick formatting.** **Settings → System Settings → Format Memory Stick** previews the FAT32 layout for eligible extended-capacity cards. After formatting, PRO-X waits for Accept before restarting. The owner verified the extended-format restart flow on PSP with build `pro-x-13591f34c8f1`.
 
+- **Memory Stick partition selector in unreleased v0.7.0.** Open **Switch Partition** in the Memory Stick options in the XMB on PSP-2000. The selector shows each supported FAT32 volume's current label and capacity and marks the active volume. Alternate volumes are read-only. Each full boot starts on the standard Sony mount. The owner verified game launches from both alternate volumes and cached reopening after a switch on the integrated firmware. Resuming from sleep in the XMB can return to the standard Sony mount.
+
 ## Local diagnostics
 
 [PRO-X Web Debug](web%20debug/README.md) is an optional Windows tool for recording audio and PSPLink independently or together. Combined sessions save both sources with PC timestamps for comparison.
@@ -92,6 +94,8 @@ PRO-X is an independent fork and is not an official release from Team PRO, the A
 - **PPSSPP contributors** for the PSP ELF loader used as a reference for packed relocations. [PPSSPP ELF reader](https://github.com/hrydgard/ppsspp/blob/master/Core/ELF/ElfReader.cpp)
 - **uOFW contributors** for archiving the Memory Stick PRO specification and documenting the PSP kernel error codes used to diagnose the installer. [upspd](https://github.com/uofw/upspd) · [uOFW kernel reference](https://github.com/uofw/uofw)
 - **Linux Memory Stick maintainers** for the Memory Stick PRO attribute directory and System Info identity field reference. [Linux Memory Stick PRO driver](https://github.com/torvalds/linux/blob/master/drivers/memstick/core/mspro_block.c)
+- **Codestation, Bubbletune, Ticky and wad11656** for Game Categories Lite and its forks, consulted to identify the native XMB context menu interfaces and PAF list operations. [Game Categories Lite](https://github.com/codestation/gclite) · [Ticky's fork](https://github.com/ticky/game-categories-lite) · [wad11656's fork](https://github.com/wad11656/game-categories-lite)
+- **Hikari-PSP contributors** for documenting the PAF widget hierarchy and XMB rendering interfaces used as references for the partition selector. [Hikari-PSP](https://github.com/PlatinumTsuki/Hikari-PSP)
 - **Unicorn Engine and dosfstools contributors** for host replay and independent FAT32 validation. [Unicorn Engine](https://github.com/unicorn-engine/unicorn) · [dosfstools](https://github.com/dosfstools/dosfstools)
 
 Original copyright notices, license notices, and contributor acknowledgments must be retained.
