@@ -268,7 +268,8 @@ static int fat_read_mounted(void *context, uint32_t lba, uint8_t *sector)
            sceIoRead(fd, sector, FAT32_SECTOR_BYTES) == FAT32_SECTOR_BYTES;
 }
 
-int sony_fat_stock_volume(struct Fat32VolumeIdentity *identity)
+static int sony_fat_mounted_identity(struct Fat32VolumeIdentity *identity,
+                                    int (*read_identity)(ReadFatSector, void *, struct Fat32VolumeIdentity *))
 {
     const volatile uint32_t *stock = sony_fat_context();
     if (!stock || !(stock[MEDIA_STATE / 4] & SONY_FAT_MOUNTED))
@@ -288,7 +289,7 @@ int sony_fat_stock_volume(struct Fat32VolumeIdentity *identity)
            the filesystem mutex, including when reading the volume fails. */
         SceOff saved = sceIoLseek(fd, 0, PSP_SEEK_CUR);
         if (saved >= 0) {
-            matched = fat32_read_volume_identity(fat_read_mounted, &fd, identity);
+            matched = read_identity(fat_read_mounted, &fd, identity);
             if (stock[BLOCK_FD / 4] != (uint32_t)fd ||
                 sceIoLseek(fd, saved, PSP_SEEK_SET) != saved)
                 matched = 0;
@@ -297,6 +298,16 @@ int sony_fat_stock_volume(struct Fat32VolumeIdentity *identity)
         }
     }
     return unlock(mutex, 1) == 0 && matched;
+}
+
+int sony_fat_stock_volume(struct Fat32VolumeIdentity *identity)
+{
+    return sony_fat_mounted_identity(identity, fat32_read_volume_identity);
+}
+
+int sony_fat_stock_boot_identity(struct Fat32VolumeIdentity *identity)
+{
+    return sony_fat_mounted_identity(identity, fat32_read_boot_identity);
 }
 #endif
 #endif

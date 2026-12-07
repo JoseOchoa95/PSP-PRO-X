@@ -28,9 +28,9 @@ PHASE2_ADDED = {'Common/prox_network.c', 'Common/prox_network.h',
                 'SystemControl/wpa2.c', 'SystemControl/wpa2.h', 'SystemControl/wpa2_variant_661.h',
                 'tools/wpa2diag/Makefile', 'tools/wpa2diag/main.c'}
 
-PHASE3_MODIFIED = {'Installer/main.c', 'Installer/Makefile', 'PXE/Launcher/main.c', 'SystemControl/Makefile', 'SystemControl/exports.exp',
+PHASE3_MODIFIED = {'Common/utils.c', 'Installer/main.c', 'Installer/Makefile', 'PXE/Launcher/main.c', 'SystemControl/Makefile', 'SystemControl/exports.exp',
                    'contrib/PrxEncrypter/main.c',
-                   'Vshctrl/custom_update.c', 'Vshctrl/exports.exp', 'Vshctrl/vshpatch.c',
+                   'Vshctrl/custom_update.c', 'Vshctrl/exports.exp', 'Vshctrl/virtual_pbp.c', 'Vshctrl/vshpatch.c',
                    'PXE/Launcher/Makefile', 'FastRecovery/Makefile', 'Vshctrl/Makefile', 'Vshctrl/vshmenu.c'}
 
 

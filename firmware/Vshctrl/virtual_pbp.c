@@ -31,6 +31,9 @@
 #include "virtual_pbp.h"
 #include "main.h"
 #include "dirent_track.h"
+#ifdef PROX_PARTITION_SELECTOR
+#include "selector_mount.h"
+#endif
 
 typedef struct __attribute__((packed))
 {
@@ -1196,7 +1199,12 @@ int vpbp_dclose(SceUID fd)
 	entry = dirent_search(fd);
 
 	if (entry != NULL && strlen(entry->path) > 4 && 0 == stricmp(entry->path+4, "/PSP/GAME")) {
-		save_cache();
+#ifdef PROX_PARTITION_SELECTOR
+		/* The selected alternate backing is read-only. Leave its cache file
+		   alone and still close the directory through Sony's I/O manager. */
+		if (!selector_mount_backing_active())
+#endif
+			save_cache();
 	}
 
 	result = sceIoDclose(fd);

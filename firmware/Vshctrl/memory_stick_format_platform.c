@@ -13,6 +13,9 @@
 #include "memory_stick_format_ui_image.h"
 #include "systemctrl.h"
 #include "utils.h"
+#ifdef PROX_PARTITION_SELECTOR
+#include "selector_platform.h"
+#endif
 
 enum {
     OPEN_DIALOG = 0x2e70, FINAL_DIALOG = 0x1a404, NATIVE_DIALOG = 0x2a0a0,
@@ -135,8 +138,13 @@ static int format_extended(struct MsFormatPreview *confirmed)
 
 static int dispatch(unsigned action, unsigned token)
 {
-    if (action == PROX_FORMAT_QUEUE)
+    if (action == PROX_FORMAT_QUEUE) {
+#ifdef PROX_PARTITION_SELECTOR
+        if (prox_partition_selection_owns_mount())
+            return PROX_FORMAT_UNAVAILABLE;
+#endif
         return queue_scan();
+    }
     if (action == PROX_FORMAT_RESTART) {
         if (session.stage != IDLE || !token || token != restart_token)
             return PROX_FORMAT_NO_ACCESS;

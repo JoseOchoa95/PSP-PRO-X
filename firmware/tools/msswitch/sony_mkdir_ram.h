@@ -29,6 +29,7 @@ enum SonyFatReprobe sony_fat_stock_reprobe(int (*prepare_mount)(void));
 #ifdef MSAUTO_FORMAT_TRIAL
 struct Fat32VolumeIdentity;
 int sony_fat_stock_volume(struct Fat32VolumeIdentity *identity);
+int sony_fat_stock_boot_identity(struct Fat32VolumeIdentity *identity);
 #endif
 #endif
 #endif

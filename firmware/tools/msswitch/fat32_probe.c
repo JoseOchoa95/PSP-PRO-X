@@ -85,15 +85,21 @@ static int read_next(ReadFatSector read, void *context, const struct FatVolume *
     return 1;
 }
 
-int fat32_read_volume_identity(ReadFatSector read, void *context, struct Fat32VolumeIdentity *identity)
+static int read_volume_identity(ReadFatSector read, void *context, struct Fat32VolumeIdentity *identity,
+                                uint32_t expected_start, uint32_t expected_sectors, int read_label)
 {
     unsigned char buffer[SECTOR_BYTES] __attribute__((aligned(64)));
     struct FatVolume volume;
     if (!read(context, 0, buffer) || !is_fat32_boot(buffer) ||
         !parse_volume(&volume, buffer, read32(buffer + 32)))
         return 0;
+    if (expected_sectors &&
+        (read32(buffer + 28) != expected_start || read32(buffer + 32) != expected_sectors))
+        return 0;
     *identity = (struct Fat32VolumeIdentity){.start = read32(buffer + 28),
         .sectors = read32(buffer + 32), .serial = read32(buffer + 67)};
+    if (!read_label)
+        return 1;
     uint32_t cluster = volume.root;
     unsigned budget = ROOT_SECTOR_BUDGET;
     while (budget && data_cluster(&volume, cluster)) {
@@ -109,8 +115,14 @@ int fat32_read_volume_identity(ReadFatSector read, void *context, struct Fat32Vo
                 unsigned length = 11;
                 while (length && entry[length - 1] == ' ')
                     --length;
-                for (unsigned j = 0; j < length; ++j)
-                    identity->label[j] = entry[j] >= 0x20 && entry[j] <= 0x7e ? (char)entry[j] : '?';
+                if (expected_sectors) {
+                    memcpy(identity->label, entry, length);
+                    if (length && entry[0] == 0x05)
+                        identity->label[0] = (char)0xe5;
+                } else {
+                    for (unsigned j = 0; j < length; ++j)
+                        identity->label[j] = entry[j] >= 0x20 && entry[j] <= 0x7e ? (char)entry[j] : '?';
+                }
                 return 1;
             }
         }
@@ -122,6 +134,28 @@ int fat32_read_volume_identity(ReadFatSector read, void *context, struct Fat32Vo
         cluster = next;
     }
     return 0;
+}
+
+int fat32_read_volume_identity(ReadFatSector read, void *context, struct Fat32VolumeIdentity *identity)
+{
+    return read_volume_identity(read, context, identity, 0, 0, 1);
+}
+
+int fat32_read_partition_identity_oem(ReadFatSector read, void *context, uint32_t start, uint32_t sectors,
+                                      struct Fat32VolumeIdentity *identity)
+{
+    return sectors && read_volume_identity(read, context, identity, start, sectors, 1);
+}
+
+int fat32_read_boot_identity(ReadFatSector read, void *context, struct Fat32VolumeIdentity *identity)
+{
+    return read_volume_identity(read, context, identity, 0, 0, 0);
+}
+
+int fat32_read_partition_boot_identity(ReadFatSector read, void *context, uint32_t start, uint32_t sectors,
+                                       struct Fat32VolumeIdentity *identity)
+{
+    return sectors && read_volume_identity(read, context, identity, start, sectors, 0);
 }
 
 enum Fat32ProbeResult fat32_read_probe(ReadFatSector read, void *context, uint32_t sectors,
